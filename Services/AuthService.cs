@@ -1,12 +1,13 @@
 using System.Net;
 using Microsoft.AspNetCore.Identity;
-using WebApi.AuthService;
+using WebApi.DTOs;
+using WebApi.Entities;
+using WebApi.Interfaces;
+using WebApi.Responce;
 
-public class AuthService(
-    UserManager<ApplicationUser> userManager,
-    RoleManager<IdentityRole> roleManager,
-    IJwtTokenService jwtTokenService
-) : IAuthService
+namespace WebApi.Services;
+
+public class AuthService( UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager, IJwtTokenService jwtTokenService) : IAuthService
 {
     private readonly UserManager<ApplicationUser> _userManager = userManager;
     private readonly RoleManager<IdentityRole> _roleManager = roleManager;
@@ -57,7 +58,7 @@ public class AuthService(
             if (!validPassword)
                 return new Response<string>(HttpStatusCode.BadRequest, "Invalid password");
 
-            var token = await _jwtTokenService.GenerateToken(user);
+            var token = await _jwtTokenService.CreateTokenAsync(user);
 
             return new Response<string>(HttpStatusCode.OK, "Login successful", token);
         }

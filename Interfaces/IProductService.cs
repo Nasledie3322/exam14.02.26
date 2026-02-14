@@ -1,3 +1,9 @@
+using WebApi.DTOs;
+using WebApi.Entities;
+using WebApi.Responce;
+
+namespace WebApi.Interfaces;
+
 public interface IProductService
 {
     Task<Response<string>> Add(AddProductDto productDto);

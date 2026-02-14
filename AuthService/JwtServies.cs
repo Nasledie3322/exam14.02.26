@@ -1,18 +1,14 @@
 using System;
-
-namespace WebApi.AuthService;
-
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
+using WebApi.Entities;
+using WebApi.Interfaces;
 
-public interface IJwtTokenService
-{
-    Task<string> CreateTokenAsync(ApplicationUser user);
-}
+namespace WebApi.Services;
 
 public class JwtTokenService : IJwtTokenService
 {
@@ -31,11 +27,10 @@ public class JwtTokenService : IJwtTokenService
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["Key"]!));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var userClaims = await _userManager.GetClaimsAsync(user); // ✅ ADD THIS
+        var userClaims = await _userManager.GetClaimsAsync(user); 
 
         var roles = await _userManager.GetRolesAsync(user);
 
-        // Claims = данные, которые попадут в токен
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, user.Id),
@@ -46,7 +41,6 @@ public class JwtTokenService : IJwtTokenService
         
         claims.AddRange(userClaims);
 
-        // роли тоже можно положить в токен
         claims.AddRange(roles.Select(r => new Claim(ClaimTypes.Role, r)));
 
         var token = new JwtSecurityToken(

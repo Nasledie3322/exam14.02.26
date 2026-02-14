@@ -1,13 +1,24 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using AutoMapper;
+using WebApi.Data;
+using WebApi.DTOs;
+using WebApi.Entities;
+using WebApi.Interfaces;
+using WebApi.Responce;
 
-namespace Application.Services;
+namespace WebApi.Services;
 
-public class ProductService(IMapper mapper, ApplicationDbContext dbContext) : IProductService
+public class ProductService : IProductService
 {
-    private readonly IMapper _mapper = mapper;
-    private readonly ApplicationDbContext _dbContext = dbContext;
+    private readonly ApplicationDbContext _dbContext;
+    private readonly IMapper _mapper;
+
+    public ProductService(ApplicationDbContext dbContext, IMapper mapper)
+    {
+        _dbContext = dbContext;
+        _mapper = mapper;
+    }
 
     public async Task<Response<string>> Add(AddProductDto productDto)
     {
@@ -16,7 +27,7 @@ public class ProductService(IMapper mapper, ApplicationDbContext dbContext) : IP
             var product = _mapper.Map<Product>(productDto);
             await _dbContext.Productes.AddAsync(product);
             await _dbContext.SaveChangesAsync();
-            return new Response<string>(HttpStatusCode.OK, "Product dobavlen!");
+            return new Response<string>(HttpStatusCode.OK, "Product added successfully");
         }
         catch (Exception ex)
         {
@@ -30,11 +41,11 @@ public class ProductService(IMapper mapper, ApplicationDbContext dbContext) : IP
         {
             var product = await _dbContext.Productes.FindAsync(productId);
             if (product == null)
-                return new Response<string>(HttpStatusCode.NotFound, "Product ne nayden!");
+                return new Response<string>(HttpStatusCode.NotFound, "Product not found");
 
             _mapper.Map(productDto, product);
             await _dbContext.SaveChangesAsync();
-            return new Response<string>(HttpStatusCode.OK, "Product obnovlen!");
+            return new Response<string>(HttpStatusCode.OK, "Product updated successfully");
         }
         catch (Exception ex)
         {
@@ -48,11 +59,11 @@ public class ProductService(IMapper mapper, ApplicationDbContext dbContext) : IP
         {
             var product = await _dbContext.Productes.FindAsync(productId);
             if (product == null)
-                return new Response<string>(HttpStatusCode.NotFound, "Product ne nayden!");
+                return new Response<string>(HttpStatusCode.NotFound, "Product not found");
 
             _dbContext.Productes.Remove(product);
             await _dbContext.SaveChangesAsync();
-            return new Response<string>(HttpStatusCode.OK, "Product udaljon!");
+            return new Response<string>(HttpStatusCode.OK, "Product deleted successfully");
         }
         catch (Exception ex)
         {
@@ -64,10 +75,8 @@ public class ProductService(IMapper mapper, ApplicationDbContext dbContext) : IP
     {
         try
         {
-            var products = await _dbContext.Productes.ToListAsync();
-            var response = new Response<List<Product>>(HttpStatusCode.OK, "Producty polucheny");
-            response.Data = products;
-            return response;
+            var products = await _dbContext.Productes.Include(p => p.Category).ToListAsync();
+            return new Response<List<Product>>(HttpStatusCode.OK, "Products retrieved", products);
         }
         catch (Exception ex)
         {
@@ -79,11 +88,11 @@ public class ProductService(IMapper mapper, ApplicationDbContext dbContext) : IP
     {
         try
         {
-            var product = await _dbContext.Productes.FirstOrDefaultAsync(m => m.Id == productId);
+            var product = await _dbContext.Productes.FindAsync(productId);
             if (product == null)
-                return new Response<Product>(HttpStatusCode.NotFound, "Product ne nayden!");
+                return new Response<Product>(HttpStatusCode.NotFound, "Product not found");
 
-            return new Response<Product>(HttpStatusCode.OK, "Product poluchen", product);
+            return new Response<Product>(HttpStatusCode.OK, "Product retrieved", product);
         }
         catch (Exception ex)
         {

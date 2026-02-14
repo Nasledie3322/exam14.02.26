@@ -1,4 +1,8 @@
+using WebApi.Entities;
+
+namespace WebApi.Interfaces;
+
 public interface IJwtTokenService
 {
-    Task<string> GenerateToken(ApplicationUser user);
+    Task<string> CreateTokenAsync(ApplicationUser user);
 }

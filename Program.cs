@@ -4,9 +4,12 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using WebApi.AuthService;
-using WebApi.EmailService;
+using WebApi.Data;
+using WebApi.Entities;
+using WebApi.Interfaces;
+using WebApi.Services;
 using WebApi.Seeds;
+using WebApi.EmailService;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -55,12 +58,17 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("SendEmailPolicy",
-        policy => policy.RequireClaim("Permission", "SendEmail"));
+    options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
+    options.AddPolicy("ManagerOrAdmin", policy => policy.RequireRole("Admin", "Manager"));
+    options.AddPolicy("AnyUser", policy => policy.RequireRole("Admin", "Manager", "User"));
 });
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
-
+builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddScoped<ICategoryService, CategoryService>();
+
+builder.Services.AddAutoMapper(typeof(Program).Assembly);
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -118,9 +126,6 @@ catch (Exception ex)
     app.Logger.LogError("An Error occurred while seeding the db:  {ExMessage}", ex.Message);
 }
 
-
-app.UseSwagger();
-app.UseSwaggerUI();
 
 app.UseHttpsRedirection();
 

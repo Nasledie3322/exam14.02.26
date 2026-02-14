@@ -1,3 +1,4 @@
+namespace WebApi.Entities;
 
 public class EmailSettings
 {
